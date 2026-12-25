@@ -1,6 +1,6 @@
 // Keeps a copy of the app's own files so it opens quickly. Customer data is never stored here.
-const CACHE = 'jmm-book-1';
-const FILES = ['./', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'jmm-book-2';
+const FILES = ['./', 'config.js', 'manifest.webmanifest', 'mark.png', 'logo.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
