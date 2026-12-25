@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>JMM Customer Book</title>
+<meta name="theme-color" content="#6a2350">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JMM Book">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one working column (max 1040px). Summary strip, then task lists. Tabs on top for desktop, bottom bar on phones. */
+:root{
+  --bg:#f3f0f4; --surface:#fdfcfd; --sunk:#e9e4eb; --line:#d8d0db;
+  --ink:#24141f; --muted:#6c5a68; --plum:#6a2350; --plum-ink:#ffffff;
+  --gold:#96701a; --gold-soft:#f3e7c6; --ok:#1f6b4a; --ok-soft:#dcefe5; --warn:#a13a2a; --warn-soft:#f6dfda;
+  --display:"Marcellus","Iowan Old Style",Georgia,serif;
+  --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#17101a; --surface:#221823; --sunk:#2c2030; --line:#40313f;
+  --ink:#f1e9ee; --muted:#b3a1ae; --plum:#e3b65a; --plum-ink:#21160a;
+  --gold:#e3b65a; --gold-soft:#3d3018; --ok:#7fd0a6; --ok-soft:#1c3529; --warn:#f09a88; --warn-soft:#43211c;
+  color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#17101a; --surface:#221823; --sunk:#2c2030; --line:#40313f;
+  --ink:#f1e9ee; --muted:#b3a1ae; --plum:#e3b65a; --plum-ink:#21160a;
+  --gold:#e3b65a; --gold-soft:#3d3018; --ok:#7fd0a6; --ok-soft:#1c3529; --warn:#f09a88; --warn-soft:#43211c;
+  color-scheme:dark }
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0}
+[hidden]{display:none!important}
+img{max-width:100%}
+.loginbox{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:14px}
+.loginbox h1{font-family:var(--display);font-weight:400;font-size:28px;margin:0}
+.loginbox form{display:flex;flex-direction:column;gap:12px}
+.loginbox input{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+#loginMsg{color:var(--warn);min-height:1.2em;margin:0}
+#lgPin{font-size:24px;letter-spacing:.4em;text-align:center}
+.who{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+.wrap{max-width:1040px;margin:0 auto;padding-inline:16px;padding-block:0 96px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-block:18px 10px}
+.brand{min-width:0}
+.brand h1{font-family:var(--display);font-weight:400;font-size:26px;margin:0;text-wrap:balance}
+.brand p{margin:0;color:var(--muted);font-size:13px}
+nav.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+nav.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font:600 14px var(--body);padding:10px 12px;cursor:pointer;white-space:nowrap}
+nav.tabs button[aria-current="page"]{color:var(--plum);border-bottom-color:var(--plum)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;font-weight:600;font-size:13.5px;cursor:pointer;text-decoration:none;color:var(--ink);white-space:nowrap}
+.btn.primary{background:var(--plum);border-color:var(--plum);color:var(--plum-ink)}
+.btn.wa{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.btn.danger{color:var(--warn)}
+.btn.small{padding:4px 9px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+h2{font-family:var(--display);font-weight:400;font-size:20px;margin:0}
+h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:700}
+.stack{display:flex;flex-direction:column;gap:22px}
+.sec{display:flex;flex-direction:column;gap:10px}
+.sechead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stat{background:var(--surface);padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.stat b{font-family:var(--display);font-weight:400;font-size:26px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:12.5px}
+ul.list{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+ul.list li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-top:1px solid var(--line)}
+ul.list li:first-child{border-top:0}
+.rowmain{flex:1 1 180px;min-width:0;text-align:left;background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;gap:1px}
+.rowmain.static{cursor:default}
+.nm{font-weight:600;overflow-wrap:anywhere}
+.sub{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.send{display:flex;gap:6px;flex-wrap:wrap}
+.pill{display:inline-block;border-radius:99px;padding:1px 8px;font-size:11.5px;font-weight:700;background:var(--sunk);color:var(--muted);vertical-align:middle}
+.pill.gold{background:var(--gold-soft);color:var(--gold)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:18px;color:var(--muted)}
+.note{background:var(--gold-soft);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:13.5px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toolbar input[type=search]{flex:1 1 200px;min-width:0}
+input[type=text],input[type=search],input[type=tel],input[type=date],input[type=number],input[type=url],select,textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+textarea{min-height:110px;resize:vertical}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 11px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--plum);border-color:var(--plum);color:var(--plum-ink)}
+form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted);min-width:0}
+label.f.wide,.wide{grid-column:1/-1}
+.pair{display:flex;gap:6px}
+.checks{display:flex;gap:6px 14px;flex-wrap:wrap;font-weight:500;color:var(--ink)}
+.checks label{display:flex;gap:5px;align-items:center}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(20,10,18,.55)}
+#dlgBody{padding:18px;display:flex;flex-direction:column;gap:14px}
+.dlghead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;margin:0}
+.facts div{min-width:0}.facts dt{font-size:12px;color:var(--muted)}.facts dd{margin:0;overflow-wrap:anywhere}
+.bar{height:8px;border-radius:99px;background:var(--sunk);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.msgprev{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;text-align:left;border-top:1px solid var(--line);white-space:nowrap}
+tr:first-child th{border-top:0}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:8px;font-weight:600;font-size:13.5px;max-width:calc(100vw - 32px);z-index:50}
+.sel{user-select:all}
+@media (max-width:640px){
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);border-bottom:0;margin:0;justify-content:space-around;padding-bottom:env(safe-area-inset-bottom,0px)}
+  nav.tabs button{border-bottom:0;border-top:2px solid transparent;padding:11px 6px;font-size:12.5px;flex:1}
+  nav.tabs button[aria-current="page"]{border-top-color:var(--plum)}
+  .brand h1{font-size:22px}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="login" hidden>
+  <div class="loginbox">
+    <h1>JMM Customer Book</h1>
+    <p class="sub">Enter the shop PIN to open the book.</p>
+    <form id="loginForm">
+      <label class="f">PIN<input type="password" id="lgPin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" required></label>
+      <button class="btn primary" id="lgGo">Sign in</button>
+    </form>
+    <p id="loginMsg" role="status"></p>
+    <button class="btn" type="button" id="installBtn" hidden>Install app on this device</button>
+    <p class="sub" id="iosHint" hidden>To install on iPhone or iPad: open this page in Safari, tap Share, then Add to Home Screen.</p>
+  </div>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header class="top">
+    <div class="brand"><h1 id="shopName">Customer Book</h1><p id="shopSub">Customers, occasions and WhatsApp outreach</p></div>
+    <div class="who"><button class="btn primary" id="addBtn" data-act="new">+ Add customer or walk-in</button><button class="btn small" id="signOut" type="button">Sign out</button></div>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <button data-tab="today">Today</button>
+    <button data-tab="customers">Customers</button>
+    <button data-tab="campaigns">Campaigns</button>
+    <button data-tab="referrals">Referrals</button>
+    <button data-tab="more">Setup</button>
+  </nav>
+  <main id="view"><div class="empty">Opening the customer book…</div></main>
+</div>
+<dialog id="dlg"><div id="dlgBody"></div></dialog>
+<div id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script>
+(function(){
+"use strict";
+const $=(s,r)=>(r||document).querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PREFS=['Gold','Diamond','Silver','Platinum','Polki / Kundan','Bridal','Daily wear','Gifting'];
+const SOURCES=['Walk-in','Referral','Instagram','Google / Maps','Family or friend','Exhibition','Old customer','Other'];
+const KINDS={birthday:'Birthday',anniversary:'Anniversary',thanks:'Thank-you after purchase',followup:'Walk-in follow-up',festival:'Festival greeting',collection:'New collection',review:'Review request',referral:'Referral invite',lapsed:'We miss you',other:'Other'};
+const FALLBACK={
+  birthday:'Happy Birthday, {name}! Wishing you a year that shines. With warm wishes from all of us at {shop}.',
+  anniversary:'Happy Anniversary, {name}! Wishing you both many more years of togetherness. Warm wishes from {shop}.',
+  thanks:'Dear {name}, thank you for shopping with {shop}. We hope you love your new piece. We are always here for cleaning, resizing or anything else you need.',
+  followup:'Hello {name}, thank you for visiting {shop}. The pieces you liked are still with us. Would you like us to send photos or hold one for you?'
+};
+const AUD={all:'Everyone',customers:'Customers who have bought',leads:'Walk-ins who have not bought yet',lapsed:'Not bought in 6+ months',recent:'Bought in the last 30 days',referrers:'Customers who referred someone'};
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const S={view:'today',customers:[],templates:[],campaigns:[],events:[],shop:{},loaded:{},filter:'all',q:'',campId:null,showAll:false};
+let db=null,dl=true,uid=null;
+
+/* ---------- dates ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today0=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const todayISO=()=>iso(today0());
+const parseISO=s=>{const p=String(s).split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
+const daysFrom=s=>Math.round((parseISO(s)-today0())/864e5);
+function nextOcc(mmdd){
+  if(!/^\d\d-\d\d$/.test(mmdd||''))return null;
+  const t=today0(),p=mmdd.split('-').map(Number);let y=t.getFullYear(),dt=new Date(y,p[0]-1,p[1]);
+  if(dt<t){y++;dt=new Date(y,p[0]-1,p[1])}
+  return {days:Math.round((dt-t)/864e5),year:y};
+}
+const whenLabel=d=>d===0?'today':d===1?'tomorrow':d<0?(-d)+' day'+(d===-1?'':'s')+' ago':'in '+d+' days';
+const niceDate=s=>{if(!s)return'';const d=parseISO(s);return d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear()};
+const niceMD=s=>{if(!/^\d\d-\d\d$/.test(s||''))return'';const p=s.split('-').map(Number);return p[1]+' '+MONTHS[p[0]-1]};
+const rupee=n=>'₹'+Math.round(Number(n)||0).toLocaleString('en-IN');
+
+/* ---------- customer helpers ---------- */
+const buys=c=>Array.isArray(c.purchases)?c.purchases:[];
+const lastBuy=c=>buys(c).reduce((m,p)=>p.date&&p.date>m?p.date:m,'');
+const spend=c=>buys(c).reduce((s,p)=>s+(Number(p.amount)||0),0);
+const isLead=c=>c.type==='lead';
+const first=c=>String(c.name||'').trim().split(/\s+/)[0]||'there';
+const byId=id=>S.customers.find(c=>c.id===id);
+const cc=()=>{const k=String(S.shop.countryCode||'').replace(/\D/g,'');return /^\d{1,4}$/.test(k)?k:'91'};
+const shopName=()=>S.shop.shopName||'our showroom';
+function normPhone(v){let d=String(v==null?'':v).replace(/\D/g,'');const k=cc();if(d.length>10&&k&&d.startsWith(k))d=d.slice(k.length);d=d.replace(/^0+/,'');return d}
+const waNumber=c=>(String(c.phone).length>10?'':cc())+c.phone;
+const fill=(t,c)=>String(t||'').replace(/\{name\}/g,first(c)).replace(/\{shop\}/g,shopName()).replace(/\{review\}/g,S.shop.reviewLink||'');
+const waHref=(c,t)=>'https://wa.me/'+waNumber(c)+'?text='+encodeURIComponent(fill(t,c));
+const tpl=k=>{const t=S.templates.find(x=>x.kind===k);return t?t.text:(FALLBACK[k]||'Hello {name}, greetings from {shop}.')};
+const canMsg=c=>c.consent!==false&&c.phone;
+function audience(seg){
+  const now=todayISO(),refs=new Set(S.customers.map(c=>c.referredBy).filter(Boolean));
+  return S.customers.filter(c=>{
+    if(!canMsg(c))return false;
+    if(seg==='all')return true;
+    if(seg==='customers')return !isLead(c);
+    if(seg==='leads')return isLead(c);
+    if(seg==='lapsed'){const l=lastBuy(c);return l&&daysFrom(l)<-180}
+    if(seg==='recent'){const l=lastBuy(c);return l&&daysFrom(l)>=-30&&l<=now}
+    if(seg==='referrers')return refs.has(c.id);
+    if(seg.startsWith('pref:'))return (c.prefs||[]).includes(seg.slice(5));
+    return false;
+  });
+}
+const audLabel=seg=>seg.startsWith('pref:')?'Interested in '+seg.slice(5):(AUD[seg]||seg);
+
+/* ---------- writes ---------- */
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true},3200)}
+function errMsg(e){const c=e&&e.code;
+  if(c==='auth')return 'Your sign-in has ended. Enter the PIN again.';
+  if(c==='not-found')return 'This entry no longer exists. It may have been deleted on another device.';
+  if(c==='busy')return 'Someone else is saving right now. Try again in a moment.';
+  if(c==='too-big')return 'This entry is too long to save. Shorten it and try again.';
+  return 'Could not save right now. Check your connection and try again.'}
+async function w(fn){try{await fn();return true}catch(e){toast(errMsg(e));return false}}
+const col=n=>db.collection(n);
+function logContact(c,what,extra){
+  const contacts=(c.contacts||[]).concat([{d:todayISO(),w:what}]).slice(-30);
+  return col('customers').doc(c.id).update(Object.assign({contacts},flat(extra)));
+}
+/* Nested keys are sent as field paths (greeted.bday-2026), so two devices can add to the same record. */
+function flat(o){const r={};Object.keys(o||{}).forEach(k=>{const v=o[k];if(v&&typeof v==='object'&&!Array.isArray(v))Object.keys(v).forEach(kk=>{r[k+'.'+kk]=v[kk]});else r[k]=v});return r
+}
+
+/* ---------- views ---------- */
+function setTab(v){S.view=v;S.campId=null;document.querySelectorAll('#tabs button').forEach(b=>{b.dataset.tab===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});$('#view').innerHTML='';render()}
+function render(){
+  $('#shopName').textContent=S.shop.shopName||'Customer Book';
+  if(!db)return;
+  if(!S.loaded.customers){$('#view').innerHTML='<div class="empty">Opening the customer book…</div>';return}
+  ({today:vToday,customers:vCustomers,campaigns:vCampaigns,referrals:vReferrals,more:vMore})[S.view]();
+}
+function sendBtns(c,text,ctx,label){
+  if(!canMsg(c))return '<span class="pill">Do not message</span>';
+  return '<span class="send"><a class="btn small wa" target="_blank" rel="noopener" href="'+esc(waHref(c,text))+'">WhatsApp</a><button class="btn small" data-act="sent" data-id="'+esc(c.id)+'" data-ctx="'+esc(ctx)+'" data-label="'+esc(label)+'">Mark sent</button></span>';
+}
+function row(c,sub,right){
+  return '<li><button class="rowmain" data-act="open" data-id="'+esc(c.id)+'"><span class="nm">'+esc(c.name)+(c.example?' <span class="pill gold">Example</span>':'')+(isLead(c)?' <span class="pill">Walk-in</span>':'')+'</span><span class="sub">'+esc(sub)+'</span></button>'+(right||'')+'</li>';
+}
+function section(title,html,emptyText,headRight){
+  return '<section class="sec"><div class="sechead"><h3>'+esc(title)+'</h3>'+(headRight||'')+'</div>'+(html?'<ul class="list">'+html+'</ul>':'<div class="empty">'+esc(emptyText)+'</div>')+'</section>';
+}
+
+function vToday(){
+  const now=todayISO(),month=now.slice(0,7),cs=S.customers;
+  const occ=[];
+  cs.forEach(c=>{[['birthday','Birthday','bday'],['anniversary','Anniversary','anniv']].forEach(k=>{
+    const n=nextOcc(c[k[0]]);if(!n||n.days>7)return;const key=k[2]+'-'+n.year;
+    if(c.greeted&&c.greeted[key])return;occ.push({c,n,kind:k[0],label:k[1],key});});});
+  occ.sort((a,b)=>a.n.days-b.n.days);
+  const follow=cs.filter(c=>c.followUp&&c.followUp<=now).sort((a,b)=>a.followUp<b.followUp?-1:1);
+  const thanks=[];
+  cs.forEach(c=>{const l=lastBuy(c);if(l&&l<=now&&daysFrom(l)>=-7&&!(c.greeted&&c.greeted['thanks-'+l]))thanks.push({c,l})});
+  const fest=S.events.filter(e=>e.date>=now&&daysFrom(e.date)<=30).sort((a,b)=>a.date<b.date?-1:1);
+  const repeat=cs.filter(c=>new Set(buys(c).map(p=>p.date)).size>=2).length;
+  const msgs=cs.reduce((s,c)=>s+(c.contacts||[]).filter(x=>String(x.d).slice(0,7)===month).length,0);
+  const added=cs.filter(c=>String(c.createdAt||'').slice(0,7)===month).length;
+  let h='<div class="stack">';
+  if(!S.shop.shopName)h+='<div class="note"><span>Add your shop name so it appears in every message.</span><button class="btn small" data-tab="more">Open Setup</button></div>';
+  if(cs.some(c=>c.example))h+='<div class="note"><span>The entries marked Example are samples to show how the book works.</span><button class="btn small" data-act="delExamples">Delete examples</button></div>';
+  h+='<div class="stats">'+
+    '<div class="stat"><b>'+cs.length+'</b><span>people in the book</span></div>'+
+    '<div class="stat"><b>'+added+'</b><span>added this month</span></div>'+
+    '<div class="stat"><b>'+repeat+'</b><span>repeat customers</span></div>'+
+    '<div class="stat"><b>'+cs.filter(c=>c.referredBy).length+'</b><span>came by referral</span></div>'+
+    '<div class="stat"><b>'+msgs+'</b><span>messages this month</span></div></div>';
+  const thankWhy=o=>'Bought '+whenLabel(daysFrom(o.l))+' · '+rupee(buys(o.c).filter(p=>p.date===o.l).reduce((s,p)=>s+(Number(p.amount)||0),0));
+  QUEUES.occ={title:'Today’s wishes',items:occ.filter(o=>o.n.days===0&&canMsg(o.c)).map(o=>({id:o.c.id,text:tpl(o.kind),ctx:o.key,label:o.label+' wish',why:o.label+' today'}))};
+  QUEUES.follow={title:'Follow-ups',items:follow.filter(canMsg).map(c=>({id:c.id,text:tpl('followup'),ctx:'follow',label:'Follow-up',why:(c.followUpNote||c.interest||'Follow up')+' · due '+whenLabel(daysFrom(c.followUp))}))};
+  QUEUES.thanks={title:'Thank-yous',items:thanks.filter(o=>canMsg(o.c)).map(o=>({id:o.c.id,text:tpl('thanks'),ctx:'thanks-'+o.l,label:'Thank-you',why:thankWhy(o)}))};
+  const qBtn=(k,txt)=>QUEUES[k].items.length?'<button class="btn small primary" data-act="queue" data-q="'+k+'">'+txt+' ('+QUEUES[k].items.length+')</button>':'';
+  h+=section('Birthdays and anniversaries, next 7 days',occ.map(o=>row(o.c,o.label+' '+whenLabel(o.n.days)+' · '+niceMD(o.c[o.kind]),sendBtns(o.c,tpl(o.kind),o.key,o.label+' wish'))).join(''),'No birthdays or anniversaries in the next 7 days. Record dates when you add customers and they will appear here.',qBtn('occ','Send today’s wishes'));
+  h+=section('Follow-ups due',follow.map(c=>row(c,(c.followUpNote||c.interest||'Follow up')+' · due '+whenLabel(daysFrom(c.followUp)),sendBtns(c,tpl('followup'),'follow','Follow-up'))).join(''),'No follow-ups due. Set a follow-up date on a walk-in to be reminded here.',qBtn('follow','Send all follow-ups'));
+  h+=section('Thank recent buyers',thanks.map(o=>row(o.c,thankWhy(o),sendBtns(o.c,tpl('thanks'),'thanks-'+o.l,'Thank-you'))).join(''),'Nobody to thank yet. Purchases from the last 7 days appear here.',qBtn('thanks','Send all thank-yous'));
+  h+=section('Festivals and events, next 30 days',fest.map(e=>'<li><span class="rowmain static"><span class="nm">'+esc(e.name)+'</span><span class="sub">'+niceDate(e.date)+' · '+whenLabel(daysFrom(e.date))+'</span></span><button class="btn small" data-act="newCamp" data-name="'+esc(e.name)+' greeting" data-kind="festival">Plan campaign</button></li>').join(''),'No festivals in the next 30 days. Add dates in Setup.');
+  $('#view').innerHTML=h+'</div>';
+}
+
+function custFilter(){
+  const q=S.q.trim().toLowerCase(),qd=q.replace(/\D/g,'');
+  return S.customers.filter(c=>{
+    if(S.filter==='customers'&&isLead(c))return false;
+    if(S.filter==='leads'&&!isLead(c))return false;
+    if(S.filter==='lapsed'){const l=lastBuy(c);if(!(l&&daysFrom(l)<-180))return false}
+    if(!q)return true;
+    return String(c.name||'').toLowerCase().includes(q)||(qd&&String(c.phone).includes(qd))||String(c.area||'').toLowerCase().includes(q);
+  }).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+}
+function vCustomers(){
+  const v=$('#view');
+  if(!$('#custList')){
+    v.innerHTML='<div class="stack"><div class="sec"><div class="toolbar"><input type="search" id="custSearch" placeholder="Search name, phone or area" aria-label="Search customers"></div>'+
+    '<div class="chips" id="custChips">'+[['all','All'],['customers','Customers'],['leads','Walk-ins'],['lapsed','Not seen 6+ months']].map(f=>'<button class="chip" data-filter="'+f[0]+'" aria-pressed="'+(S.filter===f[0])+'">'+f[1]+'</button>').join('')+'</div></div><div id="custList"></div></div>';
+    $('#custSearch').value=S.q;
+  }
+  const list=custFilter(),cap=S.showAll?list.length:150;
+  let h='';
+  if(!list.length)h='<div class="empty">'+(S.customers.length?'Nobody matches this search.':'The book is empty. Add your first customer, or import your billing software list from Setup.')+'</div>';
+  else{
+    h='<ul class="list">'+list.slice(0,cap).map(c=>{const l=lastBuy(c);
+      return row(c,[c.phone,c.area,isLead(c)?(c.interest?'Looked at '+c.interest:''):(l?'Last bought '+niceDate(l):''),buys(c).length?rupee(spend(c))+' total':''].filter(Boolean).join(' · '));}).join('')+'</ul>';
+    if(list.length>cap)h+='<p class="sub">Showing '+cap+' of '+list.length+'. Search to narrow the list, or <button class="btn small" data-act="showAll">show all</button></p>';
+  }
+  $('#custList').innerHTML=h;
+}
+
+function vCampaigns(){
+  const v=$('#view');
+  if(S.campId){
+    const k=S.campaigns.find(x=>x.id===S.campId);
+    if(!k){S.campId=null;return vCampaigns()}
+    const aud=audience(k.seg),sent=k.sent||{},todo=aud.filter(c=>!sent[c.id]),done=aud.length-todo.length;
+    v.innerHTML='<div class="stack"><div class="sechead"><button class="btn small" data-act="campBack">← All campaigns</button><button class="btn small danger" data-act="delCamp" data-id="'+esc(k.id)+'">Delete campaign</button></div>'+
+      '<div class="sec"><h2>'+esc(k.name)+'</h2><p class="sub">To: '+esc(audLabel(k.seg))+' · created '+niceDate(k.createdAt)+'</p><div class="msgprev">'+esc(k.text)+'</div></div>'+
+      '<div class="sec"><div class="sechead"><h3>'+done+' of '+aud.length+' sent</h3></div><div class="bar"><i style="width:'+(aud.length?Math.round(done/aud.length*100):0)+'%"></i></div>'+
+      '<p class="sub">Tap WhatsApp to open the chat with the message ready, press send there, then come back and tap Mark sent.</p></div>'+
+      section('Still to send',todo.slice(0,100).map(c=>row(c,c.phone,sendBtns(c,k.text,'camp:'+k.id,k.name))).join(''),aud.length?'Everyone in this campaign has been messaged.':'Nobody matches this audience yet.')+
+      (todo.length>100?'<p class="sub">Showing the next 100 of '+todo.length+'. More appear as you mark these sent.</p>':'')+'</div>';
+    return;
+  }
+  const list=S.campaigns.slice().sort((a,b)=>a.createdAt<b.createdAt?1:-1);
+  v.innerHTML='<div class="stack"><div class="sechead"><h2>Campaigns</h2><button class="btn primary" data-act="newCamp">+ New campaign</button></div>'+
+    (list.length?'<ul class="list">'+list.map(k=>{const aud=audience(k.seg),done=aud.filter(c=>(k.sent||{})[c.id]).length;
+      return '<li><button class="rowmain" data-act="openCamp" data-id="'+esc(k.id)+'"><span class="nm">'+esc(k.name)+'</span><span class="sub">'+esc(audLabel(k.seg))+' · '+done+' of '+aud.length+' sent · '+niceDate(k.createdAt)+'</span></button>'+(done>=aud.length&&aud.length?'<span class="pill ok">Done</span>':'<span class="pill gold">In progress</span>')+'</li>'}).join('')+'</ul>'
+    :'<div class="empty">No campaigns yet. A campaign is one message for a group of customers, such as a Dhanteras greeting to everyone or a new bridal collection to bridal buyers.</div>')+'</div>';
+}
+
+function vReferrals(){
+  const cs=S.customers,counts={};
+  cs.forEach(c=>{if(c.referredBy&&byId(c.referredBy))counts[c.referredBy]=(counts[c.referredBy]||0)+1});
+  const owed=cs.filter(c=>c.referredBy&&byId(c.referredBy)&&buys(c).length&&c.referralReward!=='given');
+  const top=Object.keys(counts).map(id=>({c:byId(id),n:counts[id]})).sort((a,b)=>b.n-a.n);
+  $('#view').innerHTML='<div class="stack"><div class="sechead"><h2>Referrals</h2><button class="btn primary" data-act="newCamp" data-name="Refer a friend" data-kind="referral" data-seg="customers">Invite customers to refer</button></div>'+
+    '<p class="sub">When you add someone, choose who referred them. Once the new person buys, their referrer shows up below so you can give the reward.</p>'+
+    section('Rewards to give',owed.map(c=>{const r=byId(c.referredBy);return '<li><button class="rowmain" data-act="open" data-id="'+esc(r.id)+'"><span class="nm">'+esc(r.name)+'</span><span class="sub">referred '+esc(c.name)+', who bought '+rupee(spend(c))+'</span></button><button class="btn small" data-act="reward" data-id="'+esc(c.id)+'">Mark reward given</button></li>'}).join(''),'No rewards pending.')+
+    section('Top referrers',top.map(t=>row(t.c,t.n+' referral'+(t.n===1?'':'s'))).join(''),'No referrals recorded yet.')+'</div>';
+}
+
+function vMore(){
+  const v=$('#view');
+  if(!$('#shopForm')){
+    v.innerHTML='<div class="stack">'+
+    '<section class="sec"><h2>Shop details</h2><form class="grid" id="shopForm" data-form="shop">'+
+      '<label class="f">Shop name<input type="text" id="sfName" name="shopName" placeholder="e.g. Modi Jewellers"></label>'+
+      '<label class="f">Country code (91 for India, not a phone number)<input type="text" id="sfCc" name="countryCode" inputmode="numeric" maxlength="4" placeholder="91"></label>'+
+      '<label class="f wide">Google review link (used as {review} in messages)<input type="url" id="sfReview" name="reviewLink" placeholder="https://g.page/r/…"></label>'+
+      '<div class="actions wide"><button class="btn primary">Save shop details</button></div></form></section>'+
+    '<section class="sec"><div class="sechead"><h2>Message templates</h2><button class="btn" data-act="editTpl">+ Add template</button></div><p class="sub">Use {name} for the customer’s first name, {shop} for your shop name and {review} for your review link.</p><div id="tplList"></div></section>'+
+    '<section class="sec"><div class="sechead"><h2>Festivals and events</h2><button class="btn" data-act="addEvent">+ Add date</button></div><div id="evList"></div></section>'+
+    '<section class="sec"><h2>Your data</h2><div class="toolbar"><button class="btn" data-act="import">Import from billing software</button><button class="btn" data-act="export" id="exportBtn" hidden>Download customer list (CSV)</button><button class="btn" data-act="backup">Download full backup</button><button class="btn" data-act="restore">Restore from backup</button></div><input type="file" id="restoreFile" accept=".json" hidden><p class="sub" id="restoreMsg"></p><p class="sub">Export your customer or sales list from the billing software as Excel or CSV, then import it here. Existing customers are matched by phone number, so importing again does not create duplicates.</p></section></div>';
+    fillShopForm();
+    $('#exportBtn').hidden=!dl;
+  }
+  $('#tplList').innerHTML=S.templates.length?'<ul class="list">'+S.templates.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name))).map(t=>'<li><button class="rowmain" data-act="editTpl" data-id="'+esc(t.id)+'"><span class="nm">'+esc(t.name)+' <span class="pill">'+esc(KINDS[t.kind]||'Other')+'</span></span><span class="sub">'+esc(t.text)+'</span></button></li>').join('')+'</ul>':'<div class="empty">No templates yet. Until you add some, simple built-in greetings are used.</div>';
+  const now=todayISO();
+  $('#evList').innerHTML=S.events.length?'<ul class="list">'+S.events.slice().sort((a,b)=>a.date<b.date?-1:1).map(e=>'<li><span class="rowmain static"><span class="nm">'+esc(e.name)+(e.date<now?' <span class="pill">Past</span>':'')+'</span><span class="sub">'+niceDate(e.date)+'</span></span><button class="btn small danger" data-act="delEvent" data-id="'+esc(e.id)+'">Remove</button></li>').join('')+'</ul>':'<div class="empty">No dates yet. Add festivals like Dhanteras and Akshaya Tritiya, or your own events such as an exhibition or the shop anniversary.</div>';
+}
+function fillShopForm(){
+  if(!$('#shopForm')||$('#shopForm').contains(document.activeElement))return;
+  $('#sfName').value=S.shop.shopName||'';$('#sfCc').value=S.shop.countryCode||'91';$('#sfReview').value=S.shop.reviewLink||'';
+}
+
+/* ---------- dialogs ---------- */
+function openDlg(html){$('#dlgBody').innerHTML=html;const d=$('#dlg');if(!d.open)d.showModal();d.scrollTop=0}
+function closeDlg(){const d=$('#dlg');if(d.open)d.close()}
+const head=t=>'<div class="dlghead"><h2>'+esc(t)+'</h2><button class="btn small" data-act="close" type="button">Close</button></div>';
+function mdField(label,name,val){
+  const p=/^\d\d-\d\d$/.test(val||'')?val.split('-').map(Number):[0,0];
+  let d='<option value="">Day</option>',m='<option value="">Month</option>';
+  for(let i=1;i<=31;i++)d+='<option'+(p[1]===i?' selected':'')+'>'+i+'</option>';
+  MONTHS.forEach((n,i)=>{m+='<option value="'+(i+1)+'"'+(p[0]===i+1?' selected':'')+'>'+n+'</option>'});
+  return '<label class="f">'+label+'<span class="pair"><select id="cf_'+name+'_d" name="'+name+'_d" aria-label="'+label+' day">'+d+'</select><select id="cf_'+name+'_m" name="'+name+'_m" aria-label="'+label+' month">'+m+'</select></span></label>';
+}
+const refLabel=c=>c.name+' · '+c.phone;
+function custForm(c){
+  c=c||{type:'customer',consent:true,prefs:[]};
+  const ref=c.referredBy&&byId(c.referredBy);
+  openDlg(head(c.id?'Edit '+c.name:'Add to the book')+
+  '<form class="grid" data-form="cust" data-id="'+esc(c.id||'')+'">'+
+    '<label class="f">Type<select id="cf_type" name="type"><option value="customer"'+(c.type!=='lead'?' selected':'')+'>Customer (has bought)</option><option value="lead"'+(c.type==='lead'?' selected':'')+'>Walk-in (visited, not bought yet)</option></select></label>'+
+    '<label class="f">Name<input type="text" id="cf_name" name="name" required value="'+esc(c.name)+'"></label>'+
+    '<label class="f">WhatsApp number<input type="tel" id="cf_phone" name="phone" required inputmode="numeric" value="'+esc(c.phone)+'"></label>'+
+    '<label class="f">Area / locality<input type="text" id="cf_area" name="area" value="'+esc(c.area)+'"></label>'+
+    mdField('Birthday','birthday',c.birthday)+mdField('Anniversary','anniversary',c.anniversary)+
+    '<div class="f wide">Likes<span class="checks">'+PREFS.map((p,i)=>'<label><input type="checkbox" id="cf_pref'+i+'" name="prefs" value="'+esc(p)+'"'+((c.prefs||[]).includes(p)?' checked':'')+'>'+esc(p)+'</label>').join('')+'</span></div>'+
+    '<label class="f">How they found you<select id="cf_source" name="source"><option value="">Not recorded</option>'+SOURCES.map(s=>'<option'+(c.source===s?' selected':'')+'>'+s+'</option>').join('')+'</select></label>'+
+    '<label class="f">Referred by (existing customer)<input type="text" id="cf_ref" name="ref" list="refList" placeholder="Type a name" value="'+esc(ref?refLabel(ref):'')+'"><datalist id="refList">'+S.customers.filter(x=>x.id!==c.id).slice(0,2000).map(x=>'<option value="'+esc(refLabel(x))+'"></option>').join('')+'</datalist></label>'+
+    '<label class="f wide">What they looked at or want<input type="text" id="cf_interest" name="interest" placeholder="e.g. 22K bangles, around ₹1.5 lakh, for daughter’s wedding" value="'+esc(c.interest)+'"></label>'+
+    '<label class="f">Follow up on<input type="date" id="cf_follow" name="followUp" value="'+esc(c.followUp)+'"></label>'+
+    '<label class="f">Follow-up note<input type="text" id="cf_fnote" name="followUpNote" value="'+esc(c.followUpNote)+'"></label>'+
+    '<label class="f wide">Notes<input type="text" id="cf_notes" name="notes" placeholder="Ring size, family members, anything worth remembering" value="'+esc(c.notes)+'"></label>'+
+    '<div class="f wide"><span class="checks"><label><input type="checkbox" id="cf_consent" name="consent"'+(c.consent!==false?' checked':'')+'>Happy to receive WhatsApp messages from the shop</label></span></div>'+
+    '<div class="actions wide"><button class="btn primary">Save</button></div></form>');
+}
+function custDetail(id){
+  const c=byId(id);if(!c){closeDlg();return}
+  const ref=c.referredBy&&byId(c.referredBy),ps=buys(c).slice().sort((a,b)=>a.date<b.date?1:-1),ct=(c.contacts||[]).slice().reverse();
+  const fact=(k,v)=>v?'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>':'';
+  openDlg(head(c.name)+
+    '<div class="toolbar">'+(isLead(c)?'<span class="pill">Walk-in</span>':'<span class="pill ok">Customer</span>')+(c.example?'<span class="pill gold">Example</span>':'')+(c.consent===false?'<span class="pill warn">Do not message</span>':'')+'</div>'+
+    '<dl class="facts"><div><dt>WhatsApp</dt><dd class="sel">'+esc(c.phone)+'</dd></div>'+fact('Area',c.area)+fact('Birthday',niceMD(c.birthday))+fact('Anniversary',niceMD(c.anniversary))+fact('Likes',(c.prefs||[]).join(', '))+fact('Found you through',c.source)+fact('Referred by',ref&&ref.name)+fact('Looked at',c.interest)+fact('Follow up on',c.followUp?niceDate(c.followUp)+(c.followUpNote?' · '+c.followUpNote:''):'')+fact('Total spend',ps.length?rupee(spend(c)):'')+fact('Notes',c.notes)+'</dl>'+
+    '<div class="toolbar">'+(canMsg(c)?'<button class="btn primary" data-act="msg" data-id="'+esc(c.id)+'">Send a message</button>':'')+'<button class="btn" data-act="edit" data-id="'+esc(c.id)+'">Edit</button><button class="btn danger" data-act="askDel" data-id="'+esc(c.id)+'">Delete</button></div><div id="delAsk"></div>'+
+    '<div class="sec"><h3>Purchases</h3>'+(ps.length?'<div class="tablewrap"><table>'+ps.map(p=>'<tr><td>'+niceDate(p.date)+'</td><td style="white-space:normal">'+esc(p.item)+'</td><td>'+rupee(p.amount)+'</td></tr>').join('')+'</table></div>':'<p class="sub">No purchases recorded.</p>')+
+    '<form class="grid" data-form="buy" data-id="'+esc(c.id)+'"><label class="f">Date<input type="date" id="pf_date" name="date" required value="'+todayISO()+'"></label><label class="f">Item<input type="text" id="pf_item" name="item" required placeholder="e.g. 22K gold chain, 12g"></label><label class="f">Amount (₹)<input type="number" id="pf_amt" name="amount" min="0" step="1" required></label><div class="actions wide"><button class="btn">Add purchase</button></div></form></div>'+
+    '<div class="sec"><h3>Messages sent</h3>'+(ct.length?'<ul class="list">'+ct.slice(0,10).map(x=>'<li><span class="rowmain static"><span class="nm">'+esc(x.w)+'</span><span class="sub">'+niceDate(x.d)+'</span></span></li>').join('')+'</ul>':'<p class="sub">Nothing sent yet.</p>')+'</div>');
+}
+/* One-tap queue: steps through a list of people, one WhatsApp message each. */
+const QUEUES={};
+let Q=null;
+function startQueue(k){const src=QUEUES[k];if(!src||!src.items.length)return;Q={title:src.title,items:src.items.slice(),i:0,sent:0,skipped:0};queueDlg()}
+function queueDlg(){
+  if(!Q)return;
+  let it=Q.items[Q.i];
+  while(it&&!(byId(it.id)&&canMsg(byId(it.id)))){Q.i++;Q.skipped++;it=Q.items[Q.i]}
+  if(!it){openDlg(head(Q.title+': all done')+'<p>'+Q.sent+' sent'+(Q.skipped?', '+Q.skipped+' skipped':'')+'.</p><div class="actions"><button class="btn primary" data-act="close">Close</button></div>');Q=null;return}
+  const c=byId(it.id),n=Q.items.length;
+  openDlg(head(Q.title+' · '+(Q.i+1)+' of '+n)+
+    '<div class="bar"><i style="width:'+Math.round(Q.i/n*100)+'%"></i></div>'+
+    '<div><div class="nm">'+esc(c.name)+'</div><div class="sub">'+esc(it.why)+' · <span class="sel">+'+esc(waNumber(c))+'</span></div></div>'+
+    '<label class="f">Message<textarea id="qText"></textarea></label>'+
+    '<div class="actions"><button class="btn" data-act="qSkip">Skip</button><a class="btn wa" id="qLink" target="_blank" rel="noopener" href="#">Open WhatsApp</a><button class="btn primary" data-act="qSent">Sent, next person →</button></div>'+
+    '<p class="sub">Tap Open WhatsApp, press send there, then come back here and tap Sent.</p>');
+  const ta=$('#qText'),sync=()=>{$('#qLink').href='https://wa.me/'+waNumber(c)+'?text='+encodeURIComponent(ta.value)};
+  ta.value=fill(it.text,c);ta.oninput=sync;sync();
+}
+function msgDlg(id){
+  const c=byId(id);if(!c)return;
+  const list=S.templates.length?S.templates:Object.keys(FALLBACK).map(k=>({id:k,name:KINDS[k],kind:k,text:FALLBACK[k]}));
+  openDlg(head('Message '+c.name)+
+    '<label class="f">Start from a template<select id="mTpl">'+list.map((t,i)=>'<option value="'+i+'">'+esc(t.name)+'</option>').join('')+'</select></label>'+
+    '<label class="f">Message<textarea id="mText"></textarea></label>'+
+    '<p class="sub">Sending to <span class="sel">+'+esc(waNumber(c))+'</span>. WhatsApp opens with the message ready; press send there, then mark it sent here.</p>'+
+    '<div class="actions"><button class="btn" data-act="copyMsg">Copy message</button><a class="btn wa" id="mLink" target="_blank" rel="noopener" href="#">Open WhatsApp</a><button class="btn primary" data-act="sentMsg" data-id="'+esc(c.id)+'">Mark sent</button></div>');
+  const ta=$('#mText'),sel=$('#mTpl'),sync=()=>{$('#mLink').href='https://wa.me/'+waNumber(c)+'?text='+encodeURIComponent(ta.value)};
+  const pick=()=>{ta.value=fill(list[Number(sel.value)].text,c);sync()};
+  sel.onchange=pick;ta.oninput=sync;pick();
+}
+function campDlg(d){
+  d=d||{};
+  const list=S.templates,t=d.kind?list.find(x=>x.kind===d.kind):null;
+  openDlg(head('New campaign')+
+  '<form class="grid" data-form="camp"><label class="f wide">Campaign name<input type="text" id="kf_name" name="name" required placeholder="e.g. Dhanteras greeting" value="'+esc(d.name)+'"></label>'+
+    '<label class="f wide">Send to<select id="kf_seg" name="seg">'+Object.keys(AUD).map(k=>'<option value="'+k+'"'+(d.seg===k?' selected':'')+'>'+AUD[k]+'</option>').join('')+PREFS.map(p=>'<option value="pref:'+esc(p)+'">Interested in '+esc(p)+'</option>').join('')+'</select><span class="sub" id="kf_count"></span></label>'+
+    (list.length?'<label class="f wide">Start from a template<select id="kf_tpl"><option value="">Write my own</option>'+list.map(x=>'<option value="'+esc(x.id)+'"'+(t&&t.id===x.id?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>':'')+
+    '<label class="f wide">Message<textarea id="kf_text" name="text" required>'+esc(t?t.text:'')+'</textarea><span class="sub">{name} becomes each customer’s first name. {shop} becomes your shop name.</span></label>'+
+    '<div class="actions wide"><button class="btn primary">Create campaign</button></div></form>');
+  const seg=$('#kf_seg'),cnt=()=>{$('#kf_count').textContent=audience(seg.value).length+' people will be in this campaign'};
+  seg.onchange=cnt;cnt();
+  if($('#kf_tpl'))$('#kf_tpl').onchange=e=>{const x=list.find(y=>y.id===e.target.value);if(x)$('#kf_text').value=x.text};
+}
+function tplDlg(id){
+  const t=S.templates.find(x=>x.id===id)||{};
+  openDlg(head(t.id?'Edit template':'New template')+
+  '<form class="grid" data-form="tpl" data-id="'+esc(t.id||'')+'"><label class="f">Name<input type="text" id="tf_name" name="name" required value="'+esc(t.name)+'"></label>'+
+    '<label class="f">Used for<select id="tf_kind" name="kind">'+Object.keys(KINDS).map(k=>'<option value="'+k+'"'+(t.kind===k?' selected':'')+'>'+KINDS[k]+'</option>').join('')+'</select></label>'+
+    '<label class="f wide">Message<textarea id="tf_text" name="text" required>'+esc(t.text)+'</textarea></label>'+
+    '<div class="actions wide">'+(t.id?'<button type="button" class="btn danger" data-act="delTpl" data-id="'+esc(t.id)+'">Delete</button>':'')+'<button class="btn primary">Save template</button></div></form>');
+}
+function eventDlg(){
+  openDlg(head('Add a festival or event')+'<form class="grid" data-form="event"><label class="f">Name<input type="text" id="ef_name" name="name" required placeholder="e.g. Dhanteras"></label><label class="f">Date<input type="date" id="ef_date" name="date" required></label><div class="actions wide"><button class="btn primary">Add date</button></div></form>');
+}
+
+/* ---------- import ---------- */
+let IMP=null;
+const FIELDS=[['name','Customer name',/name|customer|party/i],['phone','Phone / mobile',/phone|mobile|contact|whats|cell/i],['date','Bill date',/date|dt/i],['item','Item / description',/item|product|descr|particular/i],['amount','Bill amount',/amount|total|net|value|amt/i],['birthday','Birthday',/birth|dob/i],['anniversary','Anniversary',/anniv/i],['area','Area / address',/area|address|city|locality/i]];
+function importDlg(){
+  IMP=null;
+  openDlg(head('Import from billing software')+'<p class="sub">Choose the Excel (.xlsx, .xls) or CSV file you exported. Each row can be a customer or a bill; rows with the same phone number are combined into one customer.</p><label class="f">File<input type="file" id="impFile" accept=".csv,.xlsx,.xls,.txt"></label><div id="impStep"></div>');
+  $('#impFile').onchange=e=>{const f=e.target.files[0];if(!f)return;
+    if(typeof XLSX==='undefined'){$('#impStep').innerHTML='<div class="empty">The file reader did not load. Check your connection, reload the page and try again.</div>';return}
+    const r=new FileReader();r.onload=()=>{try{
+      const wb=XLSX.read(r.result,{type:'array',cellDates:true}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
+      const hi=rows.findIndex(x=>x.filter(v=>String(v).trim()!=='').length>=2);
+      if(hi<0)throw 0;
+      IMP={head:rows[hi].map(v=>String(v).trim()),rows:rows.slice(hi+1).filter(x=>x.some(v=>String(v).trim()!==''))};
+      mapStep();
+    }catch(_){$('#impStep').innerHTML='<div class="empty">This file could not be read. Export it again as Excel or CSV and retry.</div>'}};
+    r.readAsArrayBuffer(f);};
+}
+function mapStep(){
+  const used=new Set();
+  const guess=re=>{const i=IMP.head.findIndex((h,j)=>!used.has(j)&&re.test(h));if(i>=0)used.add(i);return i};
+  let h='<form class="grid" data-form="import"><p class="sub wide">'+IMP.rows.length+' rows found. Match the columns from your file. Name and phone are required.</p>';
+  FIELDS.forEach(f=>{const g=guess(f[2]);h+='<label class="f">'+f[1]+'<select id="im_'+f[0]+'" name="'+f[0]+'"><option value="-1">Not in this file</option>'+IMP.head.map((c,i)=>'<option value="'+i+'"'+(i===g?' selected':'')+'>'+esc(c||'Column '+(i+1))+'</option>').join('')+'</select></label>'});
+  h+='<div class="tablewrap wide"><table><tr>'+IMP.head.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr>'+IMP.rows.slice(0,3).map(r=>'<tr>'+IMP.head.map((_,i)=>'<td>'+esc(cellText(r[i]))+'</td>').join('')+'</tr>').join('')+'</table></div>';
+  h+='<div class="actions wide"><span class="sub" id="impProg"></span><button class="btn primary" id="impGo">Import</button></div></form>';
+  $('#impStep').innerHTML=h;
+}
+const cellText=v=>v instanceof Date?iso(new Date(v.getTime()+36e5)):String(v==null?'':v);
+function toISO(v){
+  if(v instanceof Date&&!isNaN(v))return iso(new Date(v.getTime()+36e5));
+  const s=String(v==null?'':v).trim();let m;
+  if((m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/)))return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);
+  if((m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/))){const y=m[3].length===2?'20'+m[3]:m[3];if(+m[2]>=1&&+m[2]<=12&&+m[1]<=31)return y+'-'+pad(m[2])+'-'+pad(m[1])}
+  if((m=s.match(/^(\d{1,2})[-\/. ]([A-Za-z]{3})[A-Za-z]*[-\/. ,]*(\d{2,4})?/))){const i=MONTHS.findIndex(x=>x.toLowerCase()===m[2].toLowerCase());if(i>=0)return (m[3]?(m[3].length===2?'20'+m[3]:m[3]):'2000')+'-'+pad(i+1)+'-'+pad(m[1])}
+  return '';
+}
+const toMD=v=>{const s=toISO(v);return s?s.slice(5):''};
+async function runImport(form){
+  const ix={};FIELDS.forEach(f=>{ix[f[0]]=Number(form.elements[f[0]].value)});
+  if(ix.name<0||ix.phone<0){toast('Choose the name and phone columns.');return}
+  const get=(r,k)=>ix[k]>=0?r[ix[k]]:'';
+  const groups=new Map();let skipped=0;
+  IMP.rows.forEach(r=>{
+    const phone=normPhone(get(r,'phone')),name=String(get(r,'name')).trim();
+    if(phone.length<7||!name){skipped++;return}
+    let g=groups.get(phone);if(!g){g={name,phone,purchases:[]};groups.set(phone,g)}
+    const b=toMD(get(r,'birthday')),a=toMD(get(r,'anniversary')),ar=String(get(r,'area')).trim();
+    if(b)g.birthday=b;if(a)g.anniversary=a;if(ar)g.area=ar;
+    const d=toISO(get(r,'date')),amt=Number(String(get(r,'amount')).replace(/[^\d.]/g,''))||0,item=String(get(r,'item')).trim();
+    if(d&&(amt||item))g.purchases.push({date:d,item:item||'Purchase',amount:amt});
+  });
+  const have=new Map(S.customers.map(c=>[String(c.phone),c])),all=[...groups.values()],btn=$('#impGo'),prog=$('#impProg');
+  btn.disabled=true;let added=0,updated=0,failed=0;const ops=[];
+  for(let i=0;i<all.length;i++){
+    const g=all[i],ex=have.get(g.phone);
+    if(ex){
+      const seen=new Set(buys(ex).map(p=>p.date+'|'+p.item+'|'+p.amount)),merged=buys(ex).concat(g.purchases.filter(p=>!seen.has(p.date+'|'+p.item+'|'+p.amount)));
+      const patch={purchases:merged};if(merged.length)patch.type='customer';
+      ['birthday','anniversary','area'].forEach(k=>{if(g[k]&&!ex[k])patch[k]=g[k]});
+      ops.push({op:'update',col:'customers',id:ex.id,data:patch});
+    }else{
+      const doc=Object.assign({type:g.purchases.length?'customer':'lead',consent:true,prefs:[],source:'Old customer',createdAt:todayISO(),by:uid||''},g);
+      ops.push({op:'set',col:'customers',id:newId(),data:doc});
+    }
+  }
+  for(let i=0;i<ops.length;i+=100){
+    const part=ops.slice(i,i+100),n=part.filter(o=>o.op==='set').length;
+    prog.textContent='Importing '+Math.min(ops.length,i+100)+' of '+ops.length+'…';
+    let ok=false;
+    for(let t=0;t<3&&!ok;t++){try{await commit(part);ok=true}catch(e){if(e.code!=='busy'&&e.code!=='network')break;await new Promise(r=>setTimeout(r,2000*(t+1)))}}
+    if(ok){added+=n;updated+=part.length-n}else failed+=part.length;
+    if(!token)return;
+  }
+  if($('#impStep'))$('#impStep').innerHTML='<div class="note"><span>Import finished: '+added+' added, '+updated+' updated'+(skipped?', '+skipped+' rows skipped (no name or phone)':'')+(failed?', '+failed+' could not be saved':'')+'.</span><button class="btn small" data-act="close">Done</button></div>';
+}
+
+/* ---------- actions ---------- */
+async function markSent(id,ctx,label){
+  const c=byId(id);if(!c)return;const extra={};
+  if(/^(bday|anniv|thanks)-/.test(ctx))extra.greeted={[ctx]:todayISO()};
+  if(ctx==='follow'){extra.followUp='';extra.followUpNote=''}
+  if(!(await w(()=>logContact(c,label||'Message',extra))))return;
+  if(ctx.startsWith('camp:'))await w(()=>col('campaigns').doc(ctx.slice(5)).update({['sent.'+id]:todayISO()}));
+  toast('Marked as sent');
+}
+document.addEventListener('click',async e=>{
+  const tab=e.target.closest('[data-tab]');if(tab){setTab(tab.dataset.tab);return}
+  const chip=e.target.closest('[data-filter]');if(chip){S.filter=chip.dataset.filter;S.showAll=false;document.querySelectorAll('#custChips .chip').forEach(b=>b.setAttribute('aria-pressed',b===chip));vCustomers();return}
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,id=b.dataset.id;
+  if(a==='close')closeDlg();
+  else if(a==='new')custForm();
+  else if(a==='open')custDetail(id);
+  else if(a==='edit')custForm(byId(id));
+  else if(a==='msg')msgDlg(id);
+  else if(a==='sent'){b.disabled=true;await markSent(id,b.dataset.ctx,b.dataset.label)}
+  else if(a==='queue')startQueue(b.dataset.q);
+  else if(a==='qSkip'){if(Q){Q.i++;Q.skipped++;queueDlg()}}
+  else if(a==='qSent'){if(!Q)return;const it=Q.items[Q.i];b.disabled=true;
+    const c=byId(it.id),extra={};
+    if(/^(bday|anniv|thanks)-/.test(it.ctx))extra.greeted={[it.ctx]:todayISO()};
+    if(it.ctx==='follow'){extra.followUp='';extra.followUpNote=''}
+    if(c&&await w(()=>logContact(c,it.label,extra))){Q.sent++;Q.i++;queueDlg()}else b.disabled=false}
+  else if(a==='sentMsg'){if(await w(()=>logContact(byId(id),'Message'))){toast('Marked as sent');closeDlg()}}
+  else if(a==='copyMsg'){const ta=$('#mText');try{await navigator.clipboard.writeText(ta.value);toast('Message copied')}catch(_){ta.select()}}
+  else if(a==='askDel')$('#delAsk').innerHTML='<div class="note"><span>Delete this person and their history? This cannot be undone.</span><button class="btn small danger" data-act="del" data-id="'+esc(id)+'">Yes, delete</button></div>';
+  else if(a==='del'){if(await w(()=>col('customers').doc(id).delete())){closeDlg();toast('Deleted')}}
+  else if(a==='showAll'){S.showAll=true;vCustomers()}
+  else if(a==='newCamp')campDlg({name:b.dataset.name||'',kind:b.dataset.kind,seg:b.dataset.seg});
+  else if(a==='openCamp'){S.campId=id;vCampaigns()}
+  else if(a==='campBack'){S.campId=null;vCampaigns()}
+  else if(a==='delCamp'){if(b.dataset.sure){if(await w(()=>col('campaigns').doc(id).delete())){S.campId=null;vCampaigns()}}else{b.dataset.sure='1';b.textContent='Tap again to delete'}}
+  else if(a==='reward'){if(await w(()=>col('customers').doc(id).update({referralReward:'given'})))toast('Reward marked as given')}
+  else if(a==='editTpl')tplDlg(id);
+  else if(a==='delTpl'){if(await w(()=>col('templates').doc(id).delete()))closeDlg()}
+  else if(a==='addEvent')eventDlg();
+  else if(a==='delEvent')await w(()=>col('events').doc(id).delete());
+  else if(a==='import')importDlg();
+  else if(a==='export')exportCsv();
+  else if(a==='retry')openBook();
+  else if(a==='backup')backup();
+  else if(a==='restore'){const fi=$('#restoreFile');fi.value='';fi.onchange=()=>{if(fi.files[0])restore(fi.files[0])};fi.click()}
+  else if(a==='delExamples'){b.disabled=true;for(const c of S.customers.filter(x=>x.example))await w(()=>col('customers').doc(c.id).delete());toast('Examples deleted')}
+});
+document.addEventListener('input',e=>{if(e.target.id==='custSearch'){S.q=e.target.value;S.showAll=false;vCustomers()}});
+document.addEventListener('submit',async e=>{
+  const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();
+  const fd=new FormData(f),kind=f.dataset.form,id=f.dataset.id,v=k=>String(fd.get(k)||'').trim(),btn=f.querySelector('button:not([type=button])');
+  if(btn)btn.disabled=true;
+  try{
+    if(kind==='cust'){
+      const phone=normPhone(v('phone'));
+      if(phone.length<7){toast('Enter a valid phone number.');return}
+      const dup=S.customers.find(c=>String(c.phone)===phone&&c.id!==id);
+      if(dup){toast(dup.name+' already has this phone number.');return}
+      const md=n=>fd.get(n+'_d')&&fd.get(n+'_m')?pad(fd.get(n+'_m'))+'-'+pad(fd.get(n+'_d')):'';
+      const refTxt=v('ref'),ref=refTxt?S.customers.find(c=>refLabel(c)===refTxt&&c.id!==id):null;
+      if(refTxt&&!ref){toast('Pick the referrer from the suggestions, or clear that field.');return}
+      const data={type:v('type'),name:v('name'),phone,area:v('area'),birthday:md('birthday'),anniversary:md('anniversary'),prefs:fd.getAll('prefs'),source:v('source')||(ref?'Referral':''),referredBy:ref?ref.id:'',interest:v('interest'),followUp:v('followUp'),followUpNote:v('followUpNote'),notes:v('notes'),consent:fd.get('consent')==='on'};
+      const ok=id?await w(()=>col('customers').doc(id).update(data)):await w(()=>col('customers').doc().set(Object.assign({purchases:[],createdAt:todayISO(),by:uid||''},data)));
+      if(ok){closeDlg();toast(id?'Saved':data.name+' added')}
+    }else if(kind==='buy'){
+      const c=byId(id);if(!c)return;
+      const purchases=buys(c).concat([{date:v('date'),item:v('item'),amount:Number(v('amount'))||0}]);
+      if(await w(()=>col('customers').doc(id).update({purchases,type:'customer'}))){toast('Purchase added');setTimeout(()=>custDetail(id),0)}
+    }else if(kind==='camp'){
+      const ref=col('campaigns').doc();
+      if(await w(()=>ref.set({name:v('name'),seg:v('seg'),text:v('text'),createdAt:todayISO(),sent:{}}))){closeDlg();S.view='campaigns';setTab('campaigns');S.campId=ref.id;render()}
+    }else if(kind==='tpl'){
+      const data={name:v('name'),kind:v('kind'),text:v('text')};
+      if(await w(()=>id?col('templates').doc(id).set(data):col('templates').doc().set(data)))closeDlg();
+    }else if(kind==='event'){
+      if(await w(()=>col('events').doc().set({name:v('name'),date:v('date')})))closeDlg();
+    }else if(kind==='shop'){
+      const k=v('countryCode').replace(/\D/g,'')||'91';
+      if(k.length>4){toast('Country code is 1 to 4 digits, for example 91 for India. Do not enter a phone number here.');return}
+      if(await w(()=>db.doc('settings/shop').set({shopName:v('shopName'),countryCode:k,reviewLink:v('reviewLink')})))toast('Shop details saved');
+    }else if(kind==='import'){await runImport(f)}
+  }finally{if(btn&&document.body.contains(btn)&&kind!=='import')btn.disabled=false}
+});
+async function exportCsv(){
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const lines=[['Name','Phone','Type','Birthday','Anniversary','Area','Likes','Found through','Purchases','Total spend','Last purchase','Notes'].join(',')];
+  S.customers.forEach(c=>lines.push([c.name,c.phone,isLead(c)?'Walk-in':'Customer',niceMD(c.birthday),niceMD(c.anniversary),c.area,(c.prefs||[]).join('; '),c.source,buys(c).length,spend(c),lastBuy(c),c.notes].map(q).join(',')));
+  saveFile('customers-'+todayISO()+'.csv','\uFEFF'+lines.join('\r\n'),'text/csv')
+}
+
+/* ---------- boot ---------- */
+function subscribe(name){
+  col(name).onSnapshot(snap=>{
+    S[name]=snap.docs.map(d=>Object.assign({},d.data(),{id:d.id}));S.loaded[name]=true;
+    render();
+    const open=$('#dlg').open&&$('#dlgBody .facts')&&$('#dlgBody [data-form="buy"]');
+    if(open&&name==='customers'&&!$('#dlgBody').contains(document.activeElement)){const id=open.dataset.id;if(byId(id))custDetail(id)}
+  },()=>{if(!S.loaded[name]){S.loaded[name]=true;render()}});
+}
+function saveFile(name,text,type){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+}
+function backup(){
+  const out={app:'jmm-customer-book',version:1,exportedAt:new Date().toISOString(),collections:{},settings:{shop:S.shop}};
+  COLS.forEach(n=>{out.collections[n]={};S[n].forEach(d=>{const x=Object.assign({},d);delete x.id;out.collections[n][d.id]=x})});
+  saveFile('jmm-customer-book-backup-'+todayISO()+'.json',JSON.stringify(out,null,1),'application/json');
+}
+async function restore(file){
+  const msg=$('#restoreMsg');let data;
+  try{data=JSON.parse(await file.text())}catch(_){msg.textContent='This file is not a Customer Book backup.';return}
+  if(!data||!data.collections){msg.textContent='This file is not a Customer Book backup.';return}
+  const writes=[];
+  COLS.forEach(n=>{const c=data.collections[n]||{};Object.keys(c).forEach(id=>writes.push([n+'/'+id,c[id]]))});
+  if(data.settings&&data.settings.shop&&Object.keys(data.settings.shop).length)writes.push(['settings/shop',data.settings.shop]);
+  let done=0;
+  try{
+    for(let i=0;i<writes.length;i+=100){
+      await commit(writes.slice(i,i+100).map(x=>{const p=x[0].split('/');return {op:'set',col:p[0],id:p[1],data:x[1]}}));
+      done=Math.min(writes.length,i+100);msg.textContent='Restored '+done+' of '+writes.length+'…';
+    }
+    msg.textContent='Restore finished: '+writes.length+' entries loaded. Entries with the same id were replaced.';
+  }catch(e){msg.textContent='Restore stopped after '+done+' entries. '+errMsg(e)}
+}
+
+/* ---------- link to Google Sheets (Code.gs) ---------- */
+async function rpc(fn,...args){
+  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),60000);let o;
+  try{
+    /* text/plain keeps this a simple request, which is the only kind Apps Script accepts from another site. */
+    const r=await fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args}),signal:stop.signal});
+    o=await r.json();
+  }catch(_){throw {code:'network'}}finally{clearTimeout(t)}
+  if(o.err)throw {code:o.err};
+  return o;
+}
+const COLS=['customers','templates','campaigns','events'];
+const TOKEN_KEY='jmm-book-token';
+let token='',rev=-1,queue=Promise.resolve();
+const store={customers:{},templates:{},campaigns:{},events:{},settings:{}},subs=[];
+const snapOf=(c,id)=>({id,exists:!!store[c][id],data:()=>store[c][id]});
+const tell=s=>s.cb(s.id?snapOf(s.c,s.id):{docs:Object.keys(store[s.c]).map(id=>snapOf(s.c,id))});
+const emit=cols=>subs.filter(s=>cols.has(s.c)).forEach(tell);
+function newId(){const a=new Uint8Array(15);crypto.getRandomValues(a);return 'x'+Array.from(a,b=>pad(b.toString(16))).join('')}
+/* Saves run one after another. The server answers with the saved records, so the page updates without reloading everything. */
+function commit(ops){
+  const run=async()=>{
+    const t=$('#toast');toast('Saving…');clearTimeout(toast.t);
+    try{
+      const r=await rpc('save',token,JSON.stringify(ops));
+      if(r.rev===rev+1){
+        rev=r.rev;const cols=new Set();
+        r.docs.forEach(d=>{cols.add(d[0]);if(d[2])store[d[0]][d[1]]=d[2];else delete store[d[0]][d[1]]});
+        emit(cols);
+      }else await sync();
+    }catch(e){if(e.code==='auth')signedOut('Your sign-in has ended. Enter the PIN again.');throw e}
+    finally{if(t.textContent==='Saving…')t.hidden=true}
+  };
+  const p=queue.then(run);queue=p.catch(()=>{});return p;
+}
+async function sync(){
+  const mine=token,r=await rpc('pull',mine,rev);
+  if(mine!==token||r.rev<rev||!r.data)return r;
+  rev=r.rev;Object.keys(store).forEach(c=>{store[c]=r.data[c]||{}});emit(new Set(Object.keys(store)));
+  return r;
+}
+const docRef=(c,id)=>({id,
+  set:data=>commit([{op:'set',col:c,id,data}]),
+  update:data=>commit([{op:'update',col:c,id,data}]),
+  delete:()=>commit([{op:'delete',col:c,id}]),
+  onSnapshot(cb){subs.push({c,id,cb})}});
+const sheetDb={
+  collection:c=>({doc:id=>docRef(c,id||newId()),onSnapshot(cb){subs.push({c,cb})}}),
+  doc(path){const p=path.split('/');return docRef(p[0],p[1])}
+};
+
+/* ---------- sign-in ---------- */
+let started=false;
+function showLogin(m){$('#app').hidden=true;$('#login').hidden=false;$('#loginMsg').textContent=m||'';$('#lgGo').disabled=false}
+function keepToken(t){token=t;try{t?localStorage.setItem(TOKEN_KEY,t):localStorage.removeItem(TOKEN_KEY)}catch(_){}}
+function signedOut(m){
+  keepToken('');rev=-1;Object.keys(store).forEach(c=>{store[c]={}});
+  COLS.forEach(n=>{S[n]=[];S.loaded[n]=false});S.shop={};Q=null;closeDlg();$('#view').innerHTML='';showLogin(m);
+}
+async function openBook(){
+  $('#login').hidden=true;$('#app').hidden=false;
+  if(!started){started=true;db=sheetDb;COLS.forEach(subscribe);
+    db.doc('settings/shop').onSnapshot(s=>{S.shop=s.exists?Object.assign({},s.data()):{};render();fillShopForm()})}
+  setTab('today');
+  try{await sync()}
+  catch(e){
+    if(e.code==='auth')signedOut('Enter the PIN to open the Customer Book.');
+    else $('#view').innerHTML='<div class="empty">Could not reach Google. Check your connection. <button class="btn small" data-act="retry">Try again</button></div>';
+  }
+}
+function installHelp(){
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if(standalone)return;
+  let ask=null;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('#installBtn').hidden=false});
+  addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
+  $('#installBtn').onclick=()=>{if(ask){ask.prompt();ask=null;$('#installBtn').hidden=true}};
+  $('#iosHint').hidden=!(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
+}
+function boot(){
+  installHelp();
+  if(!/^https:\/\/script\.google\.com\/\S+\/exec$/.test(window.API_URL||'')){
+    showLogin('Setup is not finished. Paste your Google Apps Script link, ending in /exec, into config.js.');$('#lgGo').disabled=true;return}
+  $('#loginForm').addEventListener('submit',async e=>{
+    e.preventDefault();$('#loginMsg').textContent='Signing in…';$('#lgGo').disabled=true;
+    try{const r=await rpc('login',$('#lgPin').value);$('#lgPin').value='';keepToken(r.token);showLogin('');openBook()}
+    catch(err){$('#lgPin').value='';showLogin(err.code==='bad-login'?'Wrong PIN. Try again.':err.code==='locked'?'Too many wrong PINs. Wait 15 minutes and try again.':'Could not sign in. Check your connection and try again.')}
+  });
+  $('#signOut').onclick=()=>{rpc('logout',token).catch(()=>{});signedOut('You are signed out.')};
+  /* Picks up changes made on other devices. */
+  const check=()=>{if(token&&rev>=0&&!document.hidden)queue=queue.then(sync).catch(e=>{if(e.code==='auth')signedOut('Your sign-in has ended. Enter the PIN again.')})};
+  setInterval(check,60000);document.addEventListener('visibilitychange',check);
+  try{token=localStorage.getItem(TOKEN_KEY)||''}catch(_){}
+  token?openBook():showLogin();
+}
+boot();
+})();
+</script>
+</body>
+</html>
