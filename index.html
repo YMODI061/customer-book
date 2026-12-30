@@ -237,7 +237,8 @@ function audience(seg){
 const audLabel=seg=>seg.startsWith('pref:')?'Interested in '+seg.slice(5):(AUD[seg]||seg);
 
 /* ---------- writes ---------- */
-function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true},3200)}
+/* An open dialog covers the rest of the page, so the message has to sit inside it to be seen. */
+function toast(m){const t=$('#toast'),d=$('#dlg');(d.open?d:document.body).appendChild(t);t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true},3200)}
 function errMsg(e){const c=e&&e.code;
   if(c==='auth')return 'Your sign-in has ended. Enter the PIN again.';
   if(c==='not-found')return 'This entry no longer exists. It may have been deleted on another device.';
@@ -422,7 +423,17 @@ function custForm(c){
     '<label class="f">Follow-up note<input type="text" id="cf_fnote" name="followUpNote" value="'+esc(c.followUpNote)+'"></label>'+
     '<label class="f wide">Notes<input type="text" id="cf_notes" name="notes" placeholder="Ring size, family members, anything worth remembering" value="'+esc(c.notes)+'"></label>'+
     '<div class="f wide"><span class="checks"><label><input type="checkbox" id="cf_consent" name="consent"'+(c.consent!==false?' checked':'')+'>Happy to receive WhatsApp messages from the shop</label></span></div>'+
-    '<div class="actions wide"><button class="btn primary">Save</button></div></form>');
+    '<div class="note wide" id="formErr" role="alert" hidden></div><div class="actions wide"><button class="btn primary">Save</button></div></form>');
+}
+/* Shows why a customer was not saved, right above the Save button. */
+function formErr(msg,buttons){const e=$('#formErr');e.innerHTML='<span>'+esc(msg)+'</span>'+(buttons?'<span class="send">'+buttons+'</span>':'');e.hidden=false;e.nextElementSibling.scrollIntoView({block:'nearest'})}
+/* Finds the referrer from the suggestion, a phone number or a full name. "near" holds similar names to offer. */
+function findRef(text,skipId){
+  const norm=x=>String(x||'').toLowerCase().replace(/\s+/g,' ').trim(),t=norm(text),d=normPhone(text),pool=S.customers.filter(c=>c.id!==skipId);
+  let hits=pool.filter(c=>norm(refLabel(c))===t);
+  if(!hits.length&&d.length>=7)hits=pool.filter(c=>String(c.phone)===d);
+  if(!hits.length)hits=pool.filter(c=>norm(c.name)===t);
+  return {ref:hits.length===1?hits[0]:null,near:hits.length?hits:pool.filter(c=>norm(c.name).includes(t))};
 }
 function custDetail(id){
   const c=byId(id);if(!c){closeDlg();return}
@@ -585,6 +596,7 @@ document.addEventListener('click',async e=>{
   else if(a==='new')custForm();
   else if(a==='open')custDetail(id);
   else if(a==='edit')custForm(byId(id));
+  else if(a==='pickRef'){const c=byId(id);$('#cf_ref').value=c?refLabel(c):'';$('#formErr').hidden=true}
   else if(a==='msg')msgDlg(id);
   else if(a==='sent'){b.disabled=true;await markSent(id,b.dataset.ctx,b.dataset.label)}
   else if(a==='queue')startQueue(b.dataset.q);
@@ -623,12 +635,17 @@ document.addEventListener('submit',async e=>{
   try{
     if(kind==='cust'){
       const phone=normPhone(v('phone'));
-      if(phone.length<7){toast('Enter a valid phone number.');return}
+      $('#formErr').hidden=true;
+      if(phone.length<7){formErr('Not saved. Enter a valid WhatsApp number.');return}
       const dup=S.customers.find(c=>String(c.phone)===phone&&c.id!==id);
-      if(dup){toast(dup.name+' already has this phone number.');return}
+      if(dup){formErr('Not saved. '+dup.name+' is already in the book with this number. Open their record to edit it or add a purchase.','<button type="button" class="btn small" data-act="open" data-id="'+esc(dup.id)+'">Open '+esc(dup.name)+'</button>');return}
       const md=n=>fd.get(n+'_d')&&fd.get(n+'_m')?pad(fd.get(n+'_m'))+'-'+pad(fd.get(n+'_d')):'';
-      const refTxt=v('ref'),ref=refTxt?S.customers.find(c=>refLabel(c)===refTxt&&c.id!==id):null;
-      if(refTxt&&!ref){toast('Pick the referrer from the suggestions, or clear that field.');return}
+      const refTxt=v('ref'),found=refTxt?findRef(refTxt,id):{ref:null,near:[]},ref=found.ref;
+      if(refTxt&&!ref){
+        const near=found.near.slice(0,5);
+        formErr(near.length?'Not saved yet. Who is “'+refTxt+'” in Referred by? Choose one, then tap Save.':'Not saved. Nobody called “'+refTxt+'” is in the book. Check the spelling in Referred by, or clear it.',
+          near.map(c=>'<button type="button" class="btn small" data-act="pickRef" data-id="'+esc(c.id)+'">'+esc(refLabel(c))+'</button>').join('')+'<button type="button" class="btn small" data-act="pickRef">Clear Referred by</button>');
+        return}
       const data={type:v('type'),name:v('name'),phone,area:v('area'),birthday:md('birthday'),anniversary:md('anniversary'),prefs:fd.getAll('prefs'),source:v('source')||(ref?'Referral':''),referredBy:ref?ref.id:'',interest:v('interest'),followUp:v('followUp'),followUpNote:v('followUpNote'),notes:v('notes'),consent:fd.get('consent')==='on'};
       const ok=id?await w(()=>col('customers').doc(id).update(data)):await w(()=>col('customers').doc().set(Object.assign({purchases:[],createdAt:todayISO(),by:uid||''},data)));
       if(ok){closeDlg();toast(id?'Saved':data.name+' added')}
@@ -773,8 +790,17 @@ function installHelp(){
   $('#installBtn').onclick=()=>{if(ask){ask.prompt();ask=null;$('#installBtn').hidden=true}};
   $('#iosHint').hidden=!(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
 }
+let pageTag=null;
+async function freshen(){
+  try{
+    const tag=(await fetch('./',{method:'HEAD',cache:'no-store'})).headers.get('etag');
+    if(!pageTag)pageTag=tag;
+    else if(tag&&tag!==pageTag&&!$('#dlg').open&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))location.reload();
+  }catch(_){}
+}
 function boot(){
   installHelp();
+  freshen();setInterval(freshen,600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)freshen()});
   if(!/^https:\/\/script\.google\.com\/\S+\/exec$/.test(window.API_URL||'')){
     showLogin('Setup is not finished. Paste your Google Apps Script link, ending in /exec, into config.js.');$('#lgGo').disabled=true;return}
   $('#loginForm').addEventListener('submit',async e=>{
